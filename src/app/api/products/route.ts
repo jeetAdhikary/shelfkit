@@ -1,5 +1,5 @@
 // lib/shopify.ts
-import { ProductsResponse } from "@/model/product";
+import { ProductRequestVariable, ProductsResponse } from "@/model/product";
 import { shopifyApi, LATEST_API_VERSION } from "@shopify/shopify-api";
 import "@shopify/shopify-api/adapters/node";
 import { NextResponse } from "next/server";
@@ -26,39 +26,13 @@ const client = new shopify.clients.Graphql({
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const searchTerm = searchParams.get("search");
-  const first = searchParams.get("first") || "50";
+  const cursor = searchParams.get("cursor");
+  const direction: string | null = searchParams.get("direction");
 
   try {
-    const query = searchTerm
-      ? `
-            query SearchProducts($query: String!) {
-              products(first: 10, query: $query) {
-                edges {
-                  node {
-                    id
-                    title
-                    variants(first: 10) {
-                      edges {
-                        node {
-                          id
-                          sku
-                          barcode
-                          price
-                          selectedOptions {
-                            name
-                            value
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          `
-      : `
-            query GetProducts($first: Int!) {
-              products(first: $first) {
+    const query = `
+            query GetProducts($first: Int, $last:Int $query: String, $beforeCursor: String, $afterCursor: String) {
+              products(first: $first, last: $last, query:$query, sortKey: UPDATED_AT, reverse:true, after:$afterCursor, before:$beforeCursor) {
                 edges {
                   node {
                     id
@@ -80,17 +54,30 @@ export async function GET(request: Request) {
                   }
                 }
                 pageInfo {
-                  hasNextPage,
+                  hasNextPage
                   startCursor
                   endCursor
+                  hasPreviousPage
                 }
               }
             }
           `;
+    const variables: ProductRequestVariable = {}
 
-    const variables = searchTerm
-      ? { query: `sku:${searchTerm} OR barcode:${searchTerm}` }
-      : { first: parseInt(first) };
+    if(searchTerm){
+      variables.query = `sku:${searchTerm} OR barcode:${searchTerm}`
+      variables.first = 10
+    }else {
+      if (direction === "NEXT" && cursor) {
+        variables.afterCursor = cursor;
+        variables.first= 10
+      } else if (direction === "PREV" && cursor) {
+        variables.beforeCursor = cursor;
+        variables.last = 10
+      }else {
+        variables.first = 10
+      }
+    }
 
     const response = await client.request<ProductsResponse>(query, {
       variables,

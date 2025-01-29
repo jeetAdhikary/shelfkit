@@ -3,19 +3,25 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { currency } from "@/lib/utils";
 import { Products } from "@/model/product";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "./ui/card";
+import { Badge } from "./ui/badge";
+import { LabelData, LabelDialog } from "./label-dialog";
+import { Button } from "./ui/button";
+import { Tag } from "lucide-react";
 
 export function ProductSearch() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [labelData, setLabelData] = useState<LabelData[]>([]);
+
+  const [isLabelDrawerOpen, setIsLabelDrawerOpen] = useState(false);
 
   const { data, isLoading } = useQuery<Products>({
     queryKey: ["products", searchTerm],
@@ -26,8 +32,26 @@ export function ProductSearch() {
     enabled: !!searchTerm,
   });
 
+  const onOpenLabel = (barcode: string, sku: string, price: string) => {
+    setIsLabelDrawerOpen(true);
+    setLabelData([
+      {
+        barcode,
+        sku,
+        price,
+      },
+    ]);
+  };
+
+  const onOpenChange = (value: boolean) => {
+    setIsLabelDrawerOpen(value);
+    if (!value) {
+      setLabelData([]);
+    }
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 mx-auto my-10 flex flex-col items-center max-w-3xl">
       <Input
         type="text"
         placeholder="Search by SKU or Barcode..."
@@ -39,39 +63,73 @@ export function ProductSearch() {
       {isLoading ? (
         <div>Searching...</div>
       ) : data ? (
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product Name</TableHead>
-                <TableHead>Color</TableHead>
-                <TableHead>SKU</TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead>Barcode</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.edges.map((product) =>
-                product.node.variants.edges.map((variant) => (
-                  <TableRow key={variant.node.id}>
-                    <TableCell>{product.node.title}</TableCell>
-                    <TableCell>
-                      {variant.node.selectedOptions.find(
-                        (opt) => opt.name === "Color"
-                      )?.value || "-"}
-                    </TableCell>
-                    <TableCell>{variant.node.sku}</TableCell>
-                    <TableCell>
+        <div className="w-full">
+          {data.edges.map((product) =>
+            product.node.variants.edges.map((variant) => (
+              <Card
+                key={variant.node.id}
+                className="hover:shadow-lg transition-shadow mb-3"
+              >
+                <CardHeader>
+                  <CardTitle className="text-lg">
+                    {product.node.title}
+                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    {variant.node.selectedOptions.find(
+                      (opt) => opt.name === "Color"
+                    )?.value && (
+                      <Badge variant="secondary">
+                        {
+                          variant.node.selectedOptions.find(
+                            (opt) => opt.name === "Color"
+                          )?.value
+                        }
+                      </Badge>
+                    )}
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-500">SKU</span>
+                    <span className="font-medium">{variant.node.sku}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-500">Price</span>
+                    <span className="font-medium text-green-600">
                       {currency.format(parseFloat(variant.node.price))}
-                    </TableCell>
-                    <TableCell>{variant.node.barcode}</TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-500">Barcode</span>
+                    <span className="font-mono text-sm">
+                      {variant.node.barcode}
+                    </span>
+                  </div>
+                </CardContent>
+                <CardFooter className="justify-end">
+                  <Button
+                    onClick={() =>
+                      onOpenLabel(
+                        variant.node.barcode,
+                        variant.node.sku,
+                        variant.node.price
+                      )
+                    }
+                    disabled={!variant.node.barcode}
+                  >
+                    <Tag /> Print Label
+                  </Button>
+                </CardFooter>
+              </Card>
+            ))
+          )}
         </div>
       ) : null}
+      <LabelDialog
+        labels={labelData}
+        isOpen={isLabelDrawerOpen}
+        onOpenChange={onOpenChange}
+      />
     </div>
   );
 }

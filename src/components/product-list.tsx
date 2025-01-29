@@ -8,16 +8,29 @@ import { DataTable } from "./product-table/table";
 import { columns, Product } from "./product-table/column";
 import { Products } from "@/model/product";
 
-interface LabelData {
+export interface LabelData {
   barcode: string;
   sku: string;
   price: string;
 }
 
 export function ProductList() {
-  const { data, isLoading, error } = useQuery<Products>({
-    queryKey: ["products"],
-    queryFn: () => fetch("/api/products").then((res) => res.json()),
+  const [pageParam, setPageParam] = useState<{
+    cursor?: string;
+    direction: "NEXT" | "PREV";
+  }>({
+    cursor: undefined,
+    direction: "NEXT",
+  });
+  const { data, isFetching, error } = useQuery<Products>({
+    queryKey: ["products", pageParam.direction, pageParam.cursor],
+    queryFn: () => {
+      const filteredParams = Object.fromEntries(
+        Object.entries(pageParam).filter(([_, value]) => value !== undefined)
+      );
+      const queryParam = new URLSearchParams(filteredParams).toString();
+      return fetch(`/api/products?${queryParam}`).then((res) => res.json());
+    },
     placeholderData: keepPreviousData,
   });
 
@@ -72,13 +85,32 @@ export function ProductList() {
       )
       .flat() || [];
 
+  const onPaginationChange = (direction: "NEXT" | "PREV") => {
+    const cursor =
+      direction === "NEXT"
+        ? data?.pageInfo.endCursor
+        : data?.pageInfo.startCursor;
+    setPageParam({
+      cursor,
+      direction: direction,
+    });
+  };
+
   return (
     <div>
       <DataTable
-        isLoading={isLoading}
+        isLoading={isFetching}
         columns={columns}
         data={products}
-        actions={{ labelAction: onOpenLabel, bulkLabelAction: onBulkLabel }}
+        actions={{
+          labelAction: onOpenLabel,
+          bulkLabelAction: onBulkLabel,
+          onPageChange: onPaginationChange,
+        }}
+        paginationData={{
+          hasNextPage: data?.pageInfo.hasNextPage,
+          hasPreviousPage: data?.pageInfo.hasPreviousPage,
+        }}
       />
       <LabelDialog
         labels={labelData}

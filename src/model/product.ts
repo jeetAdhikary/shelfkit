@@ -19,8 +19,24 @@ export interface Products {
       };
     };
   }>;
+  pageInfo: PageInfo;
+}
+
+interface PageInfo {
+  hasNextPage: boolean;
+  startCursor?: string;
+  endCursor?: string;
+  hasPreviousPage: boolean;
 }
 
 export interface ProductsResponse {
   products: Products;
+}
+
+export interface ProductRequestVariable {
+  first?: number
+  last?: number
+  afterCursor?: string
+  beforeCursor?: string
+  query?: string;
 }

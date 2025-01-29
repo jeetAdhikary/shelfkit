@@ -5,12 +5,12 @@ import { useMemo, useState } from "react";
 import {
   ColumnDef,
   ColumnFiltersState,
-  SortingState,
+  OnChangeFn,
+  PaginationState,
   VisibilityState,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
-  getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
@@ -38,9 +38,14 @@ import { Skeleton } from "../ui/skeleton";
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
+  paginationData : {
+    hasNextPage?: boolean;
+    hasPreviousPage?: boolean;
+  }
   actions: {
     labelAction: (value: Product) => void;
     bulkLabelAction: (value: Product[]) => void;
+    onPageChange: (direction: "NEXT" | "PREV") => void;
   };
   isLoading: boolean;
 }
@@ -50,14 +55,19 @@ export function DataTable<TData, TValue>({
   data,
   actions,
   isLoading,
+  paginationData
 }: DataTableProps<TData, TValue>) {
-  const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState({});
 
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 10,
+  });
+
   const tableData = useMemo(
-    () => (isLoading ? Array(4).fill({}) : data),
+    () => (isLoading ? Array(10).fill({}) : data),
     [isLoading, data]
   );
   const tableColumns = useMemo(
@@ -65,46 +75,49 @@ export function DataTable<TData, TValue>({
       isLoading
         ? columns.map((column) => ({
             ...column,
-            cell: () => <Skeleton className="h-4" />,
+            cell: () => <Skeleton className="h-4 my-2" />,
           }))
         : columns,
     [isLoading, columns]
   );
 
+  const onPaginationChange: OnChangeFn<PaginationState> = (updater) => {
+    if (typeof updater !== "function") return;
+    const newState = updater(table.getState().pagination);
+    const direction =
+      newState.pageIndex > table.getState().pagination.pageIndex
+        ? "NEXT"
+        : "PREV";
+    setPagination(newState);
+    actions.onPageChange(direction);
+  };
+
   const table = useReactTable({
     data: tableData,
     columns: tableColumns,
-    onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    // manualPagination: true,
+    manualPagination: true,
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
+    onPaginationChange: onPaginationChange,
+    enableRowSelection: row => row.original.barcode,
     meta: {
       labelAction: actions.labelAction,
     },
     state: {
-      sorting,
       columnFilters,
       columnVisibility,
       rowSelection,
+      pagination,
     },
   });
 
   return (
     <div className="w-full">
-      <div className="flex items-center gap-4 py-4">
-        <Input
-          placeholder="Filter by SKU..."
-          value={(table.getColumn("sku")?.getFilterValue() as string) ?? ""}
-          onChange={(event) =>
-            table.getColumn("sku")?.setFilterValue(event.target.value)
-          }
-          className="max-w-sm"
-        />
+      <div className="flex items-center justify-end my-2 space-x-2">
         <Button
           disabled={table.getSelectedRowModel().rows.length === 0}
           onClick={() => {
@@ -127,7 +140,7 @@ export function DataTable<TData, TValue>({
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="ml-auto">
+            <Button variant="outline">
               Columns <ChevronDown className="ml-2 h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -212,7 +225,7 @@ export function DataTable<TData, TValue>({
             variant="outline"
             size="sm"
             onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
+            disabled={!paginationData.hasPreviousPage}
           >
             Previous
           </Button>
@@ -220,7 +233,7 @@ export function DataTable<TData, TValue>({
             variant="outline"
             size="sm"
             onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
+            disabled={!paginationData.hasNextPage}
           >
             Next
           </Button>

@@ -1,14 +1,17 @@
 "use client";
 
+import Header from "@/components/header";
 import { ProductList } from "@/components/product-list";
 import { ProductSearch } from "@/components/product-search";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function Home() {
   return (
-    <div className="container mx-auto py-10">
-      <Tabs defaultValue="list" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
+    <>
+    <Header />
+    <div className="container mx-auto py-5">
+      <Tabs defaultValue="list">
+        <TabsList>
           <TabsTrigger value="list">Product List</TabsTrigger>
           <TabsTrigger value="search">Product Search</TabsTrigger>
         </TabsList>
@@ -20,5 +23,6 @@ export default function Home() {
         </TabsContent>
       </Tabs>
     </div>
+    </>
   )
 }
