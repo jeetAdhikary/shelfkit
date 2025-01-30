@@ -10,6 +10,7 @@ export interface Products {
             sku: string;
             barcode: string;
             price: string;
+            inventoryQuantity: number;
             selectedOptions: Array<{
               name: string;
               value: string;

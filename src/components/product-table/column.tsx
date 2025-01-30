@@ -37,7 +37,7 @@ export const columns: ColumnDef<Product>[] = [
     ),
     cell: ({ row }) => (
       <Checkbox
-        disabled={!row.getValue('barcode')}
+        disabled={!row.getValue("barcode")}
         checked={row.getIsSelected()}
         onCheckedChange={(value) => row.toggleSelected(!!value)}
         aria-label="Select row"
@@ -53,6 +53,10 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "color",
     header: "Color",
+  },
+  {
+    accessorKey: "inventoryQuantity",
+    header: "Stock",
   },
   {
     accessorKey: "sku",
@@ -79,7 +83,7 @@ export const columns: ColumnDef<Product>[] = [
         <Button
           size="icon"
           variant="ghost"
-          disabled={!row.getValue('barcode')}
+          disabled={!row.getValue("barcode")}
           onClick={() => table.options.meta?.labelAction(product)}
         >
           <TagIcon />

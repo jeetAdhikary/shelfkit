@@ -81,6 +81,7 @@ export function ProductList() {
           sku: variant.node.sku,
           price: variant.node.price,
           barcode: variant.node.barcode,
+          inventoryQuantity: variant.node.inventoryQuantity,
         }))
       )
       .flat() || [];
@@ -112,6 +113,9 @@ export function ProductList() {
           hasPreviousPage: data?.pageInfo.hasPreviousPage,
         }}
       />
+      <div className="my-2 text-sm font-semibold ">
+        Note: Please Generate Barcode from shopify admin before printing labels
+      </div>
       <LabelDialog
         labels={labelData}
         isOpen={isLabelDrawerOpen}

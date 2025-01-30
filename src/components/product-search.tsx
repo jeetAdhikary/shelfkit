@@ -59,6 +59,9 @@ export function ProductSearch() {
         onChange={(e) => setSearchTerm(e.target.value)}
         className="max-w-sm"
       />
+      <div className="my-2 text-sm text-center font-semibold ">
+        Note: Please Generate Barcode from shopify admin before printing labels
+      </div>
 
       {isLoading ? (
         <div>Searching...</div>
@@ -97,6 +100,14 @@ export function ProductSearch() {
                     <span className="text-sm text-gray-500">Price</span>
                     <span className="font-medium text-green-600">
                       {currency.format(parseFloat(variant.node.price))}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-500">
+                      Stock Quantity
+                    </span>
+                    <span className="font-medium">
+                      {variant.node.inventoryQuantity}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">

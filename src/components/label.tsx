@@ -19,7 +19,7 @@ const BarcodeLabel = (props: BarcodeLabelProps) => {
     barcode,
     sku,
     price,
-    bottomMessage = "visit www.thelilacsky.in",
+    bottomMessage = "www.thelilacsky.in",
   } = props;
   const canvasRef = useRef(null);
 
@@ -31,23 +31,20 @@ const BarcodeLabel = (props: BarcodeLabelProps) => {
         height: 25,
         displayValue: true,
         fontSize: 8,
+        fontOptions: "bold",
         margin: 0,
-        // textPosition:'top',
       });
     }
   }, [barcode]);
 
   return (
-    <div
-      className="px-3 py-4 bg-white h-full w-full"
-      // style={{ width: "267px", height: "151px" }}
-    >
+    <div className="px-3 py-3 bg-white h-full w-full text-black">
       <div className="text-center text-xs font-bold mb-2">{sku}</div>
       <svg ref={canvasRef} className="w-full h-[60px]"></svg>
       <div className="text-center text-base font-bold">
         MRP: {INR.format(Number(price))}
       </div>
-      <div className="text-center text-xs">{bottomMessage}</div>
+      <div className="text-center text-xs font-medium tracking-wide">{bottomMessage}</div>
     </div>
   );
 };

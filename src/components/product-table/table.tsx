@@ -116,9 +116,10 @@ export function DataTable<TData, TValue>({
   });
 
   return (
-    <div className="w-full">
-      <div className="flex items-center justify-end my-2 space-x-2">
+    <div className="w-full mt-4">
+      <div className="flex items-center justify-between md:justify-end my-2 space-x-2">
         <Button
+          size="sm"
           disabled={table.getSelectedRowModel().rows.length === 0}
           onClick={() => {
             const data: Product[] = table
