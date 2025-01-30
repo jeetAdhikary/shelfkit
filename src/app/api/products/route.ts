@@ -26,9 +26,9 @@ const client = new shopify.clients.Graphql({
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const searchTerm = searchParams.get("search");
+  const searchBy = searchParams.get("by");
   const cursor = searchParams.get("cursor");
   const direction: string | null = searchParams.get("direction");
-
   try {
     const query = `
             query GetProducts($first: Int, $last:Int $query: String, $beforeCursor: String, $afterCursor: String) {
@@ -65,20 +65,18 @@ export async function GET(request: Request) {
           `;
     const variables: ProductRequestVariable = {};
 
+    variables.query = "status:ACTIVE";
     if (searchTerm) {
-      variables.query = `sku:${searchTerm} OR barcode:${searchTerm} AND status:ACTIVE`;
+      variables.query = `title:${searchTerm} OR sku:${searchTerm} AND status:ACTIVE`;
+    }
+    if (direction === "NEXT" && cursor) {
+      variables.afterCursor = cursor;
       variables.first = 10;
+    } else if (direction === "PREV" && cursor) {
+      variables.beforeCursor = cursor;
+      variables.last = 10;
     } else {
-      variables.query = "status:ACTIVE";
-      if (direction === "NEXT" && cursor) {
-        variables.afterCursor = cursor;
-        variables.first = 10;
-      } else if (direction === "PREV" && cursor) {
-        variables.beforeCursor = cursor;
-        variables.last = 10;
-      } else {
-        variables.first = 10;
-      }
+      variables.first = 10;
     }
 
     const response = await client.request<ProductsResponse>(query, {

@@ -10,7 +10,7 @@ export default function Home() {
     <>
       <Header />
       <div className="container mx-auto py-5 px-2">
-        <Tabs defaultValue="list">
+        {/* <Tabs defaultValue="list">
           <div className="flex w-full justify-center">
             <TabsList>
               <TabsTrigger value="list">Product List</TabsTrigger>
@@ -23,7 +23,8 @@ export default function Home() {
           <TabsContent value="search">
             <ProductSearch />
           </TabsContent>
-        </Tabs>
+        </Tabs> */}
+        <ProductList />
       </div>
     </>
   );

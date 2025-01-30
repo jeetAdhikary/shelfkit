@@ -1,7 +1,7 @@
 "use client";
 
 // import * as React from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -23,6 +23,17 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 import {
   Table,
   TableBody,
@@ -34,18 +45,21 @@ import {
 import { Input } from "@/components/ui/input";
 import { Product } from "./column";
 import { Skeleton } from "../ui/skeleton";
+import { useDebounce } from "@uidotdev/usehooks";
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
-  paginationData : {
+  paginationData: {
     hasNextPage?: boolean;
     hasPreviousPage?: boolean;
-  }
+  };
+  searchText?: string;
   actions: {
     labelAction: (value: Product) => void;
     bulkLabelAction: (value: Product[]) => void;
     onPageChange: (direction: "NEXT" | "PREV") => void;
+    updateSearchText: (value: string) => void;
   };
   isLoading: boolean;
 }
@@ -55,11 +69,14 @@ export function DataTable<TData, TValue>({
   data,
   actions,
   isLoading,
-  paginationData
+  paginationData,
+  searchText: containerSearchText,
 }: DataTableProps<TData, TValue>) {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState({});
+  const [searchText, setSearchText] = useState("");
+  const debouncedSearchText = useDebounce(searchText, 1000);
 
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -83,6 +100,7 @@ export function DataTable<TData, TValue>({
 
   const onPaginationChange: OnChangeFn<PaginationState> = (updater) => {
     if (typeof updater !== "function") return;
+    clearSelection();
     const newState = updater(table.getState().pagination);
     const direction =
       newState.pageIndex > table.getState().pagination.pageIndex
@@ -91,6 +109,12 @@ export function DataTable<TData, TValue>({
     setPagination(newState);
     actions.onPageChange(direction);
   };
+
+  useEffect(() => {
+    if (containerSearchText !== debouncedSearchText) {
+      actions.updateSearchText(debouncedSearchText);
+    }
+  }, [debouncedSearchText, actions, containerSearchText]);
 
   const table = useReactTable({
     data: tableData,
@@ -103,7 +127,7 @@ export function DataTable<TData, TValue>({
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
     onPaginationChange: onPaginationChange,
-    enableRowSelection: row => row.original.barcode,
+    enableRowSelection: (row) => row.original.barcode,
     meta: {
       labelAction: actions.labelAction,
     },
@@ -115,56 +139,79 @@ export function DataTable<TData, TValue>({
     },
   });
 
+  const clearSelection = () => {
+    table.toggleAllPageRowsSelected(false);
+  };
+
   return (
     <div className="w-full mt-4">
-      <div className="flex items-center justify-between md:justify-end my-2 space-x-2">
-        <Button
-          size="sm"
-          disabled={table.getSelectedRowModel().rows.length === 0}
-          onClick={() => {
-            const data: Product[] = table
-              .getSelectedRowModel()
-              .rows.map((row) => {
-                return {
-                  id: "test",
-                  title: row.getValue("title"),
-                  color: row.getValue("color"),
-                  sku: row.getValue("sku"),
-                  price: row.getValue("price"),
-                  barcode: row.getValue("barcode"),
-                };
-              });
-            actions.bulkLabelAction(data);
-          }}
-        >
-          Bulk Label Generate
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline">
-              Columns <ChevronDown className="ml-2 h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {table
-              .getAllColumns()
-              .filter((column) => column.getCanHide())
-              .map((column) => {
-                return (
-                  <DropdownMenuCheckboxItem
-                    key={column.id}
-                    className="capitalize"
-                    checked={column.getIsVisible()}
-                    onCheckedChange={(value) =>
-                      column.toggleVisibility(!!value)
-                    }
-                  >
-                    {column.id}
-                  </DropdownMenuCheckboxItem>
-                );
-              })}
-          </DropdownMenuContent>
-        </DropdownMenu>
+      <div className="flex items-center justify-between my-2 space-x-2">
+        <div className="flex space-x-2">
+          <Input
+            type="text"
+            placeholder="Search by Title or Sku..."
+            className="min-w-80"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+          />
+        </div>
+        <div className="flex space-x-2 items-center">
+          <Button
+            size="sm"
+            disabled={table.getSelectedRowModel().rows.length === 0}
+            onClick={() => {
+              const data: Product[] = table
+                .getSelectedRowModel()
+                .rows.map((row) => {
+                  return {
+                    id: "test",
+                    title: row.getValue("title"),
+                    color: row.getValue("color"),
+                    sku: row.getValue("sku"),
+                    price: row.getValue("price"),
+                    barcode: row.getValue("barcode"),
+                  };
+                });
+              actions.bulkLabelAction(data);
+            }}
+          >
+            Bulk Label Generate
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={clearSelection}
+            disabled={table.getSelectedRowModel().rows.length === 0}
+            size="sm"
+          >
+            Clear
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                Columns <ChevronDown className="ml-2 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {table
+                .getAllColumns()
+                .filter((column) => column.getCanHide())
+                .map((column) => {
+                  return (
+                    <DropdownMenuCheckboxItem
+                      key={column.id}
+                      className="capitalize"
+                      checked={column.getIsVisible()}
+                      onCheckedChange={(value) =>
+                        column.toggleVisibility(!!value)
+                      }
+                    >
+                      {column.id}
+                    </DropdownMenuCheckboxItem>
+                  );
+                })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
       <div className="rounded-md border">
         <Table>

@@ -17,17 +17,21 @@ export interface LabelData {
 export function ProductList() {
   const [pageParam, setPageParam] = useState<{
     cursor?: string;
-    direction: "NEXT" | "PREV";
+    direction?: "NEXT" | "PREV";
   }>({
     cursor: undefined,
-    direction: "NEXT",
+    direction: undefined,
   });
+  const [searchText, setSearchText] = useState<string>('');
   const { data, isFetching, error } = useQuery<Products>({
-    queryKey: ["products", pageParam.direction, pageParam.cursor],
+    queryKey: ["products", pageParam.direction, pageParam.cursor, searchText],
     queryFn: () => {
       const filteredParams = Object.fromEntries(
         Object.entries(pageParam).filter(([_, value]) => value !== undefined)
       );
+      if (searchText) {
+        filteredParams.search = searchText;
+      }
       const queryParam = new URLSearchParams(filteredParams).toString();
       return fetch(`/api/products?${queryParam}`).then((res) => res.json());
     },
@@ -103,10 +107,16 @@ export function ProductList() {
         isLoading={isFetching}
         columns={columns}
         data={products}
+        searchText={searchText}
         actions={{
           labelAction: onOpenLabel,
           bulkLabelAction: onBulkLabel,
           onPageChange: onPaginationChange,
+          updateSearchText: (value) => {
+            setSearchText(value);
+            console.log('called')
+            setPageParam({ cursor: undefined, direction: undefined });
+          },
         }}
         paginationData={{
           hasNextPage: data?.pageInfo.hasNextPage,
