@@ -63,20 +63,21 @@ export async function GET(request: Request) {
               }
             }
           `;
-    const variables: ProductRequestVariable = {}
+    const variables: ProductRequestVariable = {};
 
-    if(searchTerm){
-      variables.query = `sku:${searchTerm} OR barcode:${searchTerm}`
-      variables.first = 10
-    }else {
+    if (searchTerm) {
+      variables.query = `sku:${searchTerm} OR barcode:${searchTerm} AND status:ACTIVE`;
+      variables.first = 10;
+    } else {
+      variables.query = "status:ACTIVE";
       if (direction === "NEXT" && cursor) {
         variables.afterCursor = cursor;
-        variables.first= 10
+        variables.first = 10;
       } else if (direction === "PREV" && cursor) {
         variables.beforeCursor = cursor;
-        variables.last = 10
-      }else {
-        variables.first = 10
+        variables.last = 10;
+      } else {
+        variables.first = 10;
       }
     }
 
