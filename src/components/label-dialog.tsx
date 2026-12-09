@@ -78,7 +78,7 @@ export function LabelDialog(props: LabelDialogProps) {
         <DialogHeader>
           <DialogTitle>Barcode Label</DialogTitle>
         </DialogHeader>
-        <div className="flex justify-center max-h-[calc(100vh/2)] overflow-y-scroll">
+        <div className="flex justify-center max-h-[50vh] overflow-y-scroll">
           <div ref={targetRef} className="w-min h-min flex flex-col">
             {labels.map((item) => (
               <div
